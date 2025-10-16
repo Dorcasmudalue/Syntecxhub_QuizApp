@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Interactive Quiz App — Syntecxhub</title>
+<meta name="description" content="Interactive Quiz App — one question at a time, score summary, accessible and responsive." />
+<link rel="icon" href="data:;base64,iVBORw0KGgo=" />
+
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --muted:#9aa7b2;
+    --accent:#6ee7b7;
+    --danger:#ff7b7b;
+    --glass: rgba(255,255,255,0.03);
+    --radius:14px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#07112a 0%, #0f1724 100%);
+    color:#e6eef6;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px;
+    line-height:1.4;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:920px;
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:var(--radius);
+    padding:22px;
+    box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  header.app-head{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    margin-bottom:14px;
+  }
+  .logo{
+    width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#3dd9ff);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#052018;
+    box-shadow: 0 6px 18px rgba(17, 255, 200, 0.06), inset 0 -6px 18px rgba(255,255,255,0.02);
+    flex:0 0 54px;
+  }
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  .content{
+    display:grid;
+    grid-template-columns:1fr 320px;
+    gap:18px;
+    margin-top:18px;
+  }
+
+  @media (max-width:880px){
+    .content{grid-template-columns:1fr; padding-bottom:8px}
+  }
+
+  /* quiz area */
+  .quiz-area{
+    background:var(--card);
+    padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .meta{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;
+  }
+  .progress{
+    height:10px;background:var(--glass);border-radius:10px;overflow:hidden;flex:1;margin-left:12px;
+  }
+  .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#3dd9ff);transition:width 450ms ease;}
+
+  .question{
+    font-size:18px;
+    margin:10px 0 16px 0;
+    min-height:62px;
+  }
+
+  .options{
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .option{
+    background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.008));
+    border-radius:10px;padding:12px 14px;border:1px solid rgba(255,255,255,0.02);
+    cursor:pointer;outline:none;display:flex;align-items:center;gap:12px;
+    transition:transform 140ms ease, box-shadow 140ms ease, border-color 140ms;
+  }
+  .option:focus{box-shadow:0 6px 24px rgba(0,0,0,0.6); transform:translateY(-2px)}
+  .option .label{width:36px;height:36px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:rgba(255,255,255,0.03);color:var(--muted);}
+  .option.correct{border-color:rgba(110,231,183,0.22);box-shadow:0 8px 30px rgba(12,60,45,0.18)}
+  .option.wrong{border-color:rgba(255,123,123,0.18);opacity:0.95}
+  .option.disabled{cursor:default;opacity:0.86;filter:grayscale(6%)}
+
+  .controls{
+    display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px;
+  }
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 14px;border-radius:10px;cursor:pointer;color:inherit;
+    font-weight:600;
+  }
+  .btn.primary{
+    background:linear-gradient(90deg,var(--accent),#3dd9ff);color:#052018;border:none;
+    box-shadow: 0 8px 28px rgba(34,197,94,0.08);
+  }
+  .small{font-size:13px;padding:8px 10px}
+
+  /* sidebar */
+  .side{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.02);
+    display:flex;flex-direction:column;gap:12px;height:fit-content;
+  }
+
+  .summary-item{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+  .review-list{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);font-size:13px}
+
+  /* final screen */
+  .result{
+    text-align:center;padding:18px;
+  }
+  .result h2{margin:6px 0 2px 0}
+  .result p{color:var(--muted);margin:0 0 12px 0}
+
+  footer.small{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
+  /* subtle animations */
+  .fade-in{animation:fadeIn 320ms both}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="card" role="application" aria-labelledby="app-title">
+      <header class="app-head">
+        <div class="logo" aria-hidden="true">QZ</div>
+        <div>
+          <h1 id="app-title">Interactive Quiz App</h1>
+          <p class="lead">One question at a time • Accessible • Save & review results</p>
+        </div>
+      </header>
+
+      <section class="content">
+        <section class="quiz-area" id="quiz" aria-live="polite">
+          <div class="meta">
+            <div class="meta-left">
+              <strong id="qn-index">Question 1</strong>
+              <span class="meta-muted" id="qn-total" style="color:var(--muted);font-size:13px;margin-left:8px">of 5</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div aria-hidden="true" style="font-size:13px;color:var(--muted)">Score: <strong id="score">0</strong></div>
+              <div class="progress" aria-hidden="true" title="Progress">
+                <i id="progress-bar" style="width:0%"></i>
+              </div>
+            </div>
+          </div>
+
+          <div id="question-card" class="fade-in">
+            <div class="question" id="question">Loading question…</div>
+
+            <div class="options" id="options" role="listbox" aria-label="Answer choices">
+              <!-- options inserted here -->
+            </div>
+
+            <div class="controls" style="margin-top:16px">
+              <div>
+                <button id="btn-prev" class="btn small" aria-label="Previous question (P)" title="Previous (P)">⟵ Prev</button>
+                <button id="btn-next" class="btn small" aria-label="Next question (N)" title="Next (N)">Next ⟶</button>
+              </div>
+              <div>
+                <button id="btn-restart" class="btn small" aria-label="Restart quiz">Restart</button>
+                <button id="btn-submit" class="btn primary small" aria-label="Finish quiz">Finish</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="result-card" class="result" hidden>
+            <h2 id="final-score">You scored 0/0</h2>
+            <p id="final-text">Keep practicing — great job!</p>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+              <button id="btn-review" class="btn">Review Answers</button>
+              <button id="btn-retry" class="btn primary">Try Again</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side" aria-label="Quiz summary">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Session Summary</strong>
+            <small style="color:var(--muted)">Live</small>
+          </div>
+
+          <div class="summary-item"><span>Questions</span><span id="side-total">0</span></div>
+          <div class="summary-item"><span>Correct</span><span id="side-correct">0</span></div>
+          <div class="summary-item"><span>Wrong</span><span id="side-wrong">0</span></div>
+          <div class="summary-item"><span>Percentage</span><span id="side-pct">0%</span></div>
+
+          <div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Answered</div>
+            <div class="review-list" id="answer-pills" aria-live="polite"></div>
+          </div>
+
+          <div style="margin-top:6px;border-top:1px dashed rgba(255,255,255,0.02);padding-top:10px">
+            <button id="btn-save" class="btn small" title="Save results to localStorage">Save Result</button>
+            <button id="btn-load" class="btn small" title="Load last saved result">Load Result</button>
+          </div>
+
+          <footer class="small">Tip: use <strong>P</strong> & <strong>N</strong> to navigate, or choose options with arrow keys + Enter.</footer>
+        </aside>
+      </section>
+
+      <footer class="small" style="margin-top:14px">Build: Syntecxhub_QuizApp • Create a GitHub repo named <code>Syntecxhub_QuizApp</code> and upload your source.</footer>
+    </div>
+  </main>
+
+<script>
+/*
+  Interactive Quiz App
+  - single-file app
+  - can optionally fetch local questions.json or external API
+  - accessibility: keyboard navigation, ARIA attributes
+*/
+
+(() => {
+  // Configuration
+  const CONFIG = {
+    source: "local", // "local" or "api"
+    localFile: "questions.json", // when source === "local"
+    apiUrl: "https://opentdb.com/api.php?amount=5&type=multiple", // fallback external API
+    autoAdvance: true, // after answering, auto move next
+    autoDelay: 900 // ms before advancing
+  };
+
+  // DOM refs
+  const dom = {
+    index: document.getElementById('qn-index'),
+    total: document.getElementById('qn-total'),
+    question: document.getElementById('question'),
+    options: document.getElementById('options'),
+    score: document.getElementById('score'),
+    progressBar: document.getElementById('progress-bar'),
+    btnPrev: document.getElementById('btn-prev'),
+    btnNext: document.getElementById('btn-next'),
+    btnRestart: document.getElementById('btn-restart'),
+    btnSubmit: document.getElementById('btn-submit'),
+    resultCard: document.getElementById('result-card'),
+    questionCard: document.getElementById('question-card'),
+    finalScore: document.getElementById('final-score'),
+    finalText: document.getElementById('final-text'),
+    btnReview: document.getElementById('btn-review'),
+    btnRetry: document.getElementById('btn-retry'),
+    sideTotal: document.getElementById('side-total'),
+    sideCorrect: document.getElementById('side-correct'),
+    sideWrong: document.getElementById('side-wrong'),
+    sidePct: document.getElementById('side-pct'),
+    answerPills: document.getElementById('answer-pills'),
+    btnSave: document.getElementById('btn-save'),
+    btnLoad: document.getElementById('btn-load'),
+  };
+
+  // State
+  let questions = [];
+  let current = 0;
+  let score = 0;
+  let answers = []; // { chosenIndex, correctIndex }
+  let answeredSet = new Set();
+
+  // Utilities
+  function decodeHTML(html) {
+    // decode entities (for API responses)
+    const txt = document.createElement('textarea');
+    txt.innerHTML = html;
+    return txt.value;
+  }
+
+  function shuffle(arr){
+    for(let i = arr.length -1; i>0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function setProgress(){
+    const pct = Math.round(((current) / questions.length) * 100);
+    dom.progressBar.style.width = pct + '%';
+  }
+
+  function renderSummary(){
+    const total = questions.length;
+    const correct = answers.filter(a => a && a.chosenIndex === a.correctIndex).length;
+    const wrong = total - correct;
+    const pct = total === 0 ? 0 : Math.round((correct/total)*100);
+    dom.sideTotal.textContent = total;
+    dom.sideCorrect.textContent = correct;
+    dom.sideWrong.textContent = wrong;
+    dom.sidePct.textContent = pct + '%';
+    dom.answerPills.innerHTML = '';
+    answers.forEach((a, i) => {
+      const pill = document.createElement('div');
+      pill.className = 'pill';
+      pill.title = 'Question ' + (i+1);
+      pill.textContent = (i+1) + (a ? (a.chosenIndex === a.correctIndex ? ' ✓' : ' ✕') : '');
+      pill.style.border = a ? (a.chosenIndex === a.correctIndex ? '1px solid rgba(110,231,183,0.08)' : '1px solid rgba(255,123,123,0.06)') : '1px solid rgba(255,255,255,0.02)';
+      pill.addEventListener('click', () => {
+        goTo(i);
+      });
+      dom.answerPills.appendChild(pill);
+    });
+  }
+
+  function showQuestion(index){
+    current = Math.max(0, Math.min(index, questions.length - 1));
+    dom.index.textContent = 'Question ' + (current + 1);
+    dom.total.textContent = 'of ' + questions.length;
+    setProgress();
+
+    const q = questions[current];
+    dom.question.innerHTML = decodeHTML(q.question || '—');
+    dom.options.innerHTML = '';
+
+    // build options (q.choices is array of { text, isCorrect })
+    q.choices.forEach((choice, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option fade-in';
+      btn.setAttribute('role','option');
+      btn.setAttribute('data-index', idx);
+      btn.setAttribute('aria-pressed','false');
+      btn.tabIndex = 0;
+      btn.innerHTML = `<div class="label">${String.fromCharCode(65+idx)}</div><div style="flex:1">${decodeHTML(choice)}</div>`;
+      btn.addEventListener('click', onChoose);
+      btn.addEventListener('keydown', (ev) => {
+        if(ev.key === 'Enter' || ev.key === ' '){
+          ev.preventDefault();
+          btn.click();
+        }
+      });
+      dom.options.appendChild(btn);
+    });
+
+    // restore previous answer state
+    const prev = answers[current];
+    if(prev){
+      const nodes = Array.from(dom.options.children);
+      nodes.forEach((n, i) => {
+        if(i === prev.correctIndex) n.classList.add('correct');
+        if(prev.chosenIndex !== null){
+          n.classList.add('disabled');
+          n.setAttribute('aria-disabled','true');
+          if(i === prev.chosenIndex && prev.chosenIndex !== prev.correctIndex){
+            n.classList.add('wrong');
+          }
+        }
+      });
+    }
+
+    // enable/disable navigation
+    dom.btnPrev.disabled = current === 0;
+    dom.btnNext.disabled = current === (questions.length - 1);
+
+    renderSummary();
+  }
+
+  function onChoose(ev){
+    const btn = ev.currentTarget;
+    const idx = Number(btn.getAttribute('data-index'));
+    const q = questions[current];
+
+    if(answers[current] && answers[current].chosenIndex !== null){
+      // already answered — ignore
+      return;
+    }
+
+    // record
+    const correctIndex = q.choices.indexOf(q.choices.find((c, i) => {
+      // For local json we mark correct by property? We'll compute earlier.
+      return c === q.choices[q.correctIndex] || c.isCorrect === true;
+    }));
+
+    const chosen = idx;
+    answers[current] = { chosenIndex: chosen, correctIndex: q.correctIndex };
+
+    // visual feedback
+    const nodes = Array.from(dom.options.children);
+    nodes.forEach((n, i) => {
+      n.classList.add('disabled');
+      n.setAttribute('aria-disabled','true');
+      if(i === q.correctIndex) n.classList.add('correct');
+    });
+
+    if(chosen !== q.correctIndex){
+      nodes[chosen].classList.add('wrong');
+    } else {
+      // increment score
+      score += 1;
+      dom.score.textContent = score;
+    }
+
+    renderSummary();
+
+    // auto-advance
+    if(CONFIG.autoAdvance){
+      setTimeout(() => {
+        if(current < questions.length - 1) goTo(current + 1);
+        else showResult();
+      }, CONFIG.autoDelay);
+    }
+  }
+
+  function goTo(index){
+    showQuestion(index);
+  }
+
+  function showResult(){
+    dom.questionCard.hidden = true;
+    dom.resultCard.hidden = false;
+    dom.finalScore.textContent = `You scored ${score} / ${questions.length}`;
+    const pct = Math.round((score / Math.max(1, questions.length)) * 100);
+    const msg = pct === 100 ? "Perfect! You're a quiz master." : (pct >= 70 ? "Great job — keep it up!" : "Keep practicing — you'll get better!");
+    dom.finalText.textContent = `${pct}% — ${msg}`;
+    // ensure progress bar full
+    dom.progressBar.style.width = '100%';
+    // show breakdown in side panel
+    renderSummary();
+  }
+
+  function restart(){
+    score = 0;
+    answers = new Array(questions.length).fill(null);
+    dom.score.textContent = '0';
+    dom.questionCard.hidden = false;
+    dom.resultCard.hidden = true;
+    showQuestion(0);
+  }
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    if(e.key === 'N' || e.key === 'n') {
+      if(current < questions.length - 1) goTo(current + 1);
+    }
+    if(e.key === 'P' || e.key === 'p') {
+      if(current > 0) goTo(current - 1);
+    }
+    if(e.key === 'ArrowDown'){
+      // focus next option
+      const idx = Math.min(dom.options.children.length - 1, Math.max(0, Array.from(dom.options.children).findIndex(n => n === document.activeElement) + 1 || 0));
+      dom.options.children[idx].focus();
+    }
+    if(e.key === 'ArrowUp'){
+      const idx = Math.max(0, Array.from(dom.options.children).findIndex(n => n === document.activeElement) - 1 || 0);
+      dom.options.children[idx].focus();
+    }
+  });
+
+  // Buttons
+  dom.btnPrev.addEventListener('click', () => { if(current > 0) goTo(current - 1); });
+  dom.btnNext.addEventListener('click', () => { if(current < questions.length - 1) goTo(current + 1); });
+  dom.btnRestart.addEventListener('click', restart);
+  dom.btnSubmit.addEventListener('click', showResult);
+  dom.btnReview.addEventListener('click', () => {
+    dom.resultCard.hidden = true;
+    dom.questionCard.hidden = false;
+    goTo(0);
+  });
+  dom.btnRetry.addEventListener('click', () => {
+    restart();
+    dom.resultCard.hidden = true;
+    dom.questionCard.hidden = false;
+  });
+
+  dom.btnSave.addEventListener('click', () => {
+    const payload = { questions, answers, score, savedAt: new Date().toISOString() };
+    localStorage.setItem('quiz_last', JSON.stringify(payload));
+    alert('Result saved locally (localStorage).');
+  });
+  dom.btnLoad.addEventListener('click', () => {
+    const raw = localStorage.getItem('quiz_last');
+    if(!raw){ alert('No saved result found.'); return; }
+    try {
+      const payload = JSON.parse(raw);
+      // if same question count, restore answers and score
+      if(payload && payload.questions && payload.questions.length === questions.length){
+        answers = payload.answers || new Array(questions.length).fill(null);
+        score = payload.score || 0;
+        dom.score.textContent = score;
+        showQuestion(0);
+        alert('Saved result loaded.');
+      } else {
+        alert('Saved data found but question set differs — cannot load.');
+      }
+    } catch (err) {
+      alert('Failed to load saved result.');
+    }
+  });
+
+  // Load questions (local JSON or fallback API)
+  async function loadQuestions(){
+    try {
+      if(CONFIG.source === 'local'){
+        // try to fetch local file
+        const resp = await fetch(CONFIG.localFile, {cache:"no-store"});
+        if(!resp.ok) throw new Error('Local file not found');
+        const data = await resp.json();
+        parseQuestions(data);
+      } else {
+        const resp = await fetch(CONFIG.apiUrl);
+        const json = await resp.json();
+        // adapt OpenTDB format
+        const mapped = (json.results || []).map(r => ({
+          question: r.question,
+          choices: shuffle([r.correct_answer, ...r.incorrect_answers]),
+          correct: r.correct_answer
+        }));
+        // convert to expected shape
+        parseQuestions(mapped.map(m => ({
+          question: m.question,
+          choices: m.choices,
+          correctAnswer: m.correct
+        })));
+      }
+    } catch (err) {
+      // fallback to built-in sample questions
+      console.warn('Could not load external questions — using built-in sample.', err);
+      parseQuestions(sampleQuestions());
+    }
+  }
+
+  function parseQuestions(raw){
+    // raw expected: array of { question, choices (array) OR options, correctIndex OR correctAnswer OR correct }
+    questions = raw.map(item => {
+      // normalize
+      const qText = item.question || item.q || 'Untitled question';
+      // choices array:
+      let choices = item.choices || item.options || item.answers || [];
+      choices = choices.map(c => typeof c === 'object' && c.text ? c.text : c);
+      // if choices are missing but there is correctAnswer and incorrectAnswers (opentdb style)
+      if((!choices || choices.length === 0) && item.correctAnswer && item.incorrectAnswers){
+        choices = shuffle([item.correctAnswer, ...item.incorrectAnswers]);
+      }
+      // determine correctIndex
+      let correctIndex = 0;
+      if(typeof item.correctIndex === 'number') correctIndex = item.correctIndex;
+      else if(item.correctAnswer){
+        correctIndex = choices.findIndex(c => decodeHTML(String(c)) === decodeHTML(String(item.correctAnswer)));
+        if(correctIndex === -1) correctIndex = 0;
+      } else if(item.correct){
+        correctIndex = choices.findIndex(c => decodeHTML(String(c)) === decodeHTML(String(item.correct)));
+        if(correctIndex === -1) correctIndex = 0;
+      }
+
+      // ensure choices are shuffled enough
+      if(item.shuffle !== false) choices = shuffle(choices.slice());
+
+      return {
+        question: qText,
+        choices,
+        correctIndex
+      };
+    });
+
+    // initialize state
+    answers = new Array(questions.length).fill(null);
+    score = 0;
+    dom.score.textContent = '0';
+    showQuestion(0);
+  }
+
+  // sample fallback questions
+  function sampleQuestions(){
+    return [
+      {
+        question: "Which language runs in a web browser?",
+        choices: ["Java", "C#", "Python", "JavaScript"],
+        correctAnswer: "JavaScript"
+      },
+      {
+        question: "What does CSS stand for?",
+        choices: ["Central Style Sheets", "Cascading Style Sheets", "Cascading Simple Sheets", "Computer Style Sheets"],
+        correctAnswer: "Cascading Style Sheets"
+      },
+      {
+        question: "Which HTML tag is used to define an internal style sheet?",
+        choices: ["<script>", "<style>", "<css>", "<link>"],
+        correctAnswer: "<style>"
+      },
+      {
+        question: "Which property is used to change the background color?",
+        choices: ["color", "bgcolor", "background-color", "backgroundColor"],
+        correctAnswer: "background-color"
+      },
+      {
+        question: "In JavaScript, which keyword declares a variable with block scope?",
+        choices: ["var", "const", "let", "static"],
+        correctAnswer: "let"
+      }
+    ];
+  }
+
+  // start
+  loadQuestions();
+
+})();
+</script>
+</body>
+</html>
